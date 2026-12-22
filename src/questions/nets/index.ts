@@ -1,0 +1,20 @@
+import type { QuestionType } from '../../engine/types';
+import { explain } from './diagnose';
+import { generate } from './generate';
+import type { NetBody } from './model';
+import { verify } from './verify';
+
+export const netsType: QuestionType<NetBody> = {
+  key: 'NET',
+  name: 'Cube nets',
+  levels: {
+    1: { title: 'Strip nets', detail: 'Plain marks. Spot faces that end up opposite.' },
+    2: { title: 'All 11 nets', detail: 'Mirror images join the wrong answers.' },
+    3: { title: 'Arrows and stripes', detail: 'Which way a mark points now matters.' },
+    4: { title: 'Near misses', detail: 'Repeated marks, one quarter turn apart.' },
+    5: { title: 'Work backward', detail: 'From cube to net, and from net to net.' },
+  },
+  generate,
+  verify,
+  explain: (d, choice) => explain(d.body, d.answer, choice),
+};
