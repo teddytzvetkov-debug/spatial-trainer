@@ -5,6 +5,9 @@ import { preview } from 'vite';
 import { buildQuestion } from '../src/engine/build';
 import { choiceOf, LEVELS } from '../src/engine/types';
 
+/** WebKit on Windows sometimes never finishes closing. Don't let that hang the run. */
+const shut = (b: { close(): Promise<void> }) => Promise.race([b.close(), new Promise<void>((r) => setTimeout(r, 5000))]);
+
 const server = await preview({ preview: { port: 4179 } });
 const url = 'http://localhost:4179/spatial-trainer/';
 const problems: string[] = [];
@@ -141,7 +144,7 @@ for (const [name, size, dark] of [['big', { width: 393, height: 852 }, false], [
   await page.screenshot({ path: `shots/${name}-progress.png`, fullPage: true });
   await ctx.close();
 }
-await browser.close();
+await shut(browser);
 
 // An existing phone: version 1 data must survive the upgrade, then an export and import.
 {
@@ -184,7 +187,7 @@ await browser.close();
   await fresh.reload();
   await fresh.waitForSelector('text=Export 40 answers', { state: 'attached' });
   console.log('old data upgraded, exported and restored on a clean device');
-  await b.close();
+  await shut(b);
 }
 
 // Offline, in Chrome (Playwright can't drive WebKit service workers).
@@ -201,6 +204,6 @@ await page.reload();
 await page.click('.dock button');
 await page.waitForSelector('.option');
 console.log('offline reload works');
-await chrome.close();
+await shut(chrome);
 console.log(want.size, 'formats per size;', problems.length ? problems.join('\n') : 'no problems');
 process.exit(problems.length ? 1 : 0);
