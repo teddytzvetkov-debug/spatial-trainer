@@ -1,7 +1,7 @@
 import type { Rng } from './rng';
 
 /** Bump whenever a generator changes what a given seed produces. Stored with every attempt and report. */
-export const ENGINE_VERSION = 1;
+export const ENGINE_VERSION = 2;
 
 export type Level = 1 | 2 | 3 | 4 | 5;
 export const LEVELS: readonly Level[] = [1, 2, 3, 4, 5];
@@ -35,6 +35,8 @@ export interface Mistake {
   tag: string;
   title: string;
   detail: string;
+  /** Names the error for a second try. Must never give the answer away. */
+  hint: string;
 }
 
 export interface Verdict {
@@ -54,4 +56,6 @@ export interface QuestionType<Body = any> {
   /** Must solve the question by a method that shares no solving code with generate(). */
   verify(draft: Draft<Body>): Verdict;
   explain(draft: Draft<Body>, choice: number): Mistake | null;
+  /** Can the answer be pictured before seeing the options? If so they stay hidden until asked for. */
+  picturable(draft: Draft<Body>, level: Level): boolean;
 }

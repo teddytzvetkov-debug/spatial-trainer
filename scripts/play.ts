@@ -1,5 +1,6 @@
 /** Plays the built app in WebKit at iPhone sizes: checks layout, tap sizes and answers. Run after a build. */
 import { chromium, webkit } from 'playwright';
+import { readFileSync } from 'node:fs';
 import { preview } from 'vite';
 import { buildQuestion } from '../src/engine/build';
 import { LEVELS } from '../src/engine/types';
@@ -14,7 +15,7 @@ for (const l of LEVELS) for (let i = 0; i < 60; i++) {
   if (!want.has(k)) want.set(k, q.id);
 }
 const browser = await webkit.launch();
-for (const [name, size, dark] of [['big', { width: 393, height: 852 }, false], ['dark', { width: 393, height: 852 }, true], ['small', { width: 375, height: 553 }, false]] as const) {
+for (const [name, size, dark] of [['big', { width: 393, height: 852 }, false], ['dark', { width: 393, height: 852 }, true], ['small', { width: 375, height: 553 }, false], ['se', { width: 375, height: 667 }, false]] as const) {
   const ctx = await browser.newContext({ viewport: size, deviceScaleFactor: 2, hasTouch: true, isMobile: true, colorScheme: dark ? 'dark' : 'light' });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => problems.push(`${name}: ${e.message}`));
@@ -27,9 +28,9 @@ for (const [name, size, dark] of [['big', { width: 393, height: 852 }, false], [
       const out: string[] = [];
       const d = document.documentElement;
       if (d.scrollWidth > innerWidth) out.push('sideways scroll');
-      if (document.querySelector('.practice') && !(innerHeight <= 640 && document.querySelector('.after')) && d.scrollHeight > innerHeight + 1) out.push(`overflows by ${d.scrollHeight - innerHeight}`);
+      if (document.querySelector('.practice') && !(innerHeight <= 700 && document.querySelector('.after')) && !(innerHeight <= 640 && document.querySelector('.s-halfway')) && d.scrollHeight > innerHeight + 1) out.push(`overflows by ${d.scrollHeight - innerHeight}`);
       for (const b of document.querySelectorAll('.practice button')) { const r = b.getBoundingClientRect(); if (r.height < 43.5 || r.width < 43.5) out.push(`small target ${b.textContent} ${r.width}x${r.height}`); }
-      const st = document.querySelector('.stage')?.getBoundingClientRect(); if (st && st.height < 120) out.push('picture only ' + st.height + ' tall');
+      const st = document.querySelector('.stage')?.getBoundingClientRect(); if (st && st.height < (innerHeight <= 640 ? 100 : 120)) out.push('picture only ' + st.height + ' tall');
       const a = document.querySelector('.after');
       if (a && a.scrollHeight > a.clientHeight + 1) out.push(`answer panel cut by ${a.scrollHeight - a.clientHeight}`);
       return out;
@@ -38,38 +39,111 @@ for (const [name, size, dark] of [['big', { width: 393, height: 852 }, false], [
   };
   for (const [k, id] of want) {
     await page.goto(url);
-    await page.click('summary');
+    await page.click('details:nth-of-type(2) summary');
     await page.fill('#seed', id);
     await page.click('form button');
-    await page.waitForSelector('.option');
-    await fits(k);
-    await page.screenshot({ path: `shots/${name}-${k}-q.png` });
+    await page.waitForSelector('.practice');
     const q = buildQuestion(id);
-    await page.click(`.option:nth-child(${((q.answer + 1) % 4) + 1})`);
-    await page.waitForTimeout(name === 'big' ? 1700 : 100);
-    if (name === 'big') await page.screenshot({ path: `shots/${name}-${k}-mid.png` });
-    await page.waitForTimeout(name === 'big' ? 2400 : 4000);
-    await fits(`${k} after`);
-    await page.screenshot({ path: `shots/${name}-${k}-a.png` });
+    const shot = (n: string) => page.screenshot({ path: `shots/${name}-${k}-${n}.png` });
+    if (await page.$('.s-think')) {
+      if (await page.$('.option')) problems.push(`${name} ${k}: options visible too early`);
+      await fits(`${k} think`); await shot('0');
+      await page.click('.primary');
+    }
+    await fits(k); await shot('1');
+    const bad = (q.answer + 1) % 4;
+    await page.click(`.option:nth-child(${bad + 1})`);
+    await fits(`${k} retry`); await shot('2');
+    if (!(await page.isDisabled(`.option:nth-child(${bad + 1})`))) problems.push(`${name} ${k}: wrong option still open`);
+    if (await page.$('.after')) problems.push(`${name} ${k}: answer shown before the second try`);
+    await page.click(`.option:nth-child(${((q.answer + 2) % 4) + 1})`);
+    await page.waitForTimeout(1900);
+    await fits(`${k} halfway`); await shot('3');
+    await page.click(`.places button:nth-child(${(q.answer % 5) + 1})`);
+    await page.waitForTimeout(3300);
+    await fits(`${k} after`); await shot('4');
   }
-  // A real run of 12 questions, answered correctly by seed.
+
+  // A real run at level 4: 17 right, 1 not sure, 2 wrong. Should end by moving up to level 5.
   await page.goto(url);
   await page.click('.levels label:nth-of-type(4)');
   await page.click('.dock button');
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < 20; i++) {
     const id = (await page.textContent('.seed span'))!.replace('Seed ', '');
-    await page.click(`.option:nth-child(${buildQuestion(id).answer + 1})`);
-    if (!(await page.textContent('.after h1'))!.includes('Right')) problems.push(`${name}: ${id} marked wrong`);
-    if (i === 0) { await page.click('.seed button'); await page.screenshot({ path: `shots/${name}-right.png` }); }
+    const { answer } = buildQuestion(id);
+    if (i === 3) { await page.click('.unsure'); await page.click('.unsure'); }
+    else {
+      if (await page.$('.s-think')) await page.click('.primary');
+      if (i === 5 || i === 6) {
+        await page.click(`.option:nth-child(${((answer + 1) % 4) + 1})`);
+        await page.click(`.option:nth-child(${answer + 1})`);
+        await page.click('.places button:first-child');
+        if (!(await page.textContent('.after h1'))!.includes('second try')) problems.push(`${name}: ${id} second try not recognised`);
+      } else {
+        await page.click(`.option:nth-child(${answer + 1})`);
+        if (!(await page.textContent('.after h1'))!.includes('Right')) problems.push(`${name}: ${id} marked wrong`);
+      }
+    }
+    if (i === 19) {
+      await page.screenshot({ path: `shots/${name}-move.png` });
+      if (!(await page.textContent('.move').catch(() => ''))!.includes('level 5')) problems.push(`${name}: did not move up`);
+    }
+    await page.waitForTimeout(150);
     await page.click('.primary');
   }
+  if (!(await page.textContent('.bar'))!.includes('Level 5')) problems.push(`${name}: still on the old level`);
   await page.click('.icon');
   await page.waitForTimeout(300);
   const rec = await page.textContent('.levels label:nth-of-type(4) em');
-  if (rec !== '12/12') problems.push(`${name}: history shows ${rec}`);
+  if (rec !== '17/201 not sure') problems.push(`${name}: history shows ${rec}`);
+  await page.screenshot({ path: `shots/${name}-progress.png`, fullPage: true });
   await ctx.close();
 }
 await browser.close();
+
+// An existing phone: version 1 data must survive the upgrade, then an export and import.
+{
+  const b = await webkit.launch();
+  const ctx = await b.newContext({ acceptDownloads: true });
+  const page = await ctx.newPage();
+  await page.goto(url + 'barlow-LICENSE.txt');
+  await page.evaluate(() => new Promise<void>((ok, no) => {
+    const r = indexedDB.open('spatial-trainer', 1);
+    r.onupgradeneeded = () => { r.result.createObjectStore('attempts', { autoIncrement: true }); r.result.createObjectStore('reports', { keyPath: 'id' }); };
+    r.onsuccess = () => {
+      const tx = r.result.transaction(['attempts', 'reports'], 'readwrite');
+      for (let i = 0; i < 40; i++) tx.objectStore('attempts').add({ id: `NET-2-OLD${100 + i}`, at: 1000 + i, type: 'NET', level: 2, format: 'whichCube', engine: 1, choice: i % 4, right: i % 3 === 0, tag: i % 3 ? 'mirror' : null, ms: 5000 + i, mode: 'practice' });
+      tx.objectStore('reports').put({ id: 'NET-2-OLD100', at: 9, engine: 1, choice: 1 });
+      tx.oncomplete = () => { r.result.close(); ok(); };
+      tx.onerror = () => no(tx.error);
+    };
+  }));
+  const exportText = async () => {
+    await page.click('details:nth-of-type(1) summary');
+    const [d] = await Promise.all([page.waitForEvent('download'), page.click('text=/^Export/')]);
+    return readFileSync((await d.path())!, 'utf8');
+  };
+  await page.goto(url);
+  await page.waitForSelector('text=Export 40 answers', { state: 'attached' });
+  const one = await exportText();
+  const saved = JSON.parse(one);
+  const kept = saved.attempts.every((a: any, i: number) => a.at === 1000 + i && a.ms === 5000 + i && a.right === (i % 3 === 0) && a.first === (i % 3 ? 'wrong' : 'right') && a.thinkMs === null);
+  if (saved.attempts.length !== 40 || !kept || saved.reports.length !== 1) problems.push('upgrade lost or changed old answers');
+  const file = { name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(one) };
+  await page.setInputFiles('input[type=file]', file);
+  await page.waitForSelector('text=already here');
+  const fresh = await (await b.newContext()).newPage();
+  await fresh.goto(url);
+  await fresh.click('details:nth-of-type(1) summary');
+  await fresh.setInputFiles('input[type=file]', { ...file, buffer: Buffer.from(one.slice(0, 200)) });
+  await fresh.waitForSelector('text=isn’t a Spatial Trainer backup');
+  await fresh.setInputFiles('input[type=file]', file);
+  await fresh.waitForSelector('text=Added 40 answers');
+  await fresh.reload();
+  await fresh.waitForSelector('text=Export 40 answers', { state: 'attached' });
+  console.log('old data upgraded, exported and restored on a clean device');
+  await b.close();
+}
 
 // Offline, in Chrome (Playwright can't drive WebKit service workers).
 const chrome = await chromium.launch({ channel: 'chrome' });

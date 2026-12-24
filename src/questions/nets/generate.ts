@@ -61,8 +61,9 @@ function wrongViews(cube: PaintedCube, wanted: string[][], taken: Set<string>, r
 }
 
 const WRONG: Record<Level, string[][]> = {
-  1: [['opposite'], ['opposite'], ['opposite']],
-  2: [['opposite'], ['mirror'], ['mirror', 'opposite']],
+  // Never more than one 'opposite': spotting those needs a rule of thumb, not folding. See tests/shortcut.test.ts.
+  1: [['opposite'], ['mirror'], ['mirror']],
+  2: [['opposite'], ['mirror'], ['mirror']],
   3: [['quarter-turn', 'half-turn'], ['quarter-turn', 'mirror'], ['opposite', 'mirror']],
   4: [['quarter-turn'], ['quarter-turn', 'mirror'], ['quarter-turn', 'half-turn', 'mirror']],
   5: [['quarter-turn'], ['quarter-turn', 'mirror'], ['quarter-turn', 'half-turn', 'mirror']],
@@ -80,8 +81,8 @@ const draft = (body: NetBody, answer: number, prompt: string, convention = FOLD_
 export function generate(level: Level, rng: Rng): Draft<NetBody> | null {
   const r = rng.next();
   const kind: NetBody['kind'] =
-    level === 1 ? (r < .7 ? 'whichCube' : 'opposite')
-    : level === 2 ? (r < .5 ? 'whichCube' : r < .75 ? 'notCube' : 'opposite')
+    level === 1 ? (r < .85 ? 'whichCube' : 'opposite')
+    : level === 2 ? (r < .7 ? 'whichCube' : 'notCube')
     : level === 3 ? (r < .45 ? 'whichCube' : r < .7 ? 'notCube' : 'edge')
     : level === 4 ? (r < .4 ? 'whichCube' : r < .6 ? 'notCube' : r < .8 ? 'missing' : 'edge')
     : (r < .55 ? 'whichNet' : 'sameCube');

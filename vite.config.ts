@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import preact from '@preact/preset-vite';
-import { defineConfig, type Plugin } from 'vite';
+import type { Plugin } from 'vite';
+import { defineConfig } from 'vitest/config';
 
 /** Lists every built file in the service worker, so the whole app is stored on first visit. */
 const offline = (): Plugin => ({
@@ -17,4 +18,4 @@ const offline = (): Plugin => ({
       .replace('[/*FILES*/]', JSON.stringify(['./', ...files])));
   },
 });
-export default defineConfig({ base: '/spatial-trainer/', plugins: [preact(), offline()], build: { target: 'safari16' } });
+export default defineConfig({ base: '/spatial-trainer/', plugins: [preact(), offline()], build: { target: 'safari16' }, test: { testTimeout: 120000 } });

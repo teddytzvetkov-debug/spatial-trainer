@@ -16,6 +16,7 @@ export interface Quad {
   mark?: Mark;
   tone?: 'hot' | 'bad' | 'gap';
   ghost?: boolean;
+  note?: string;
   edges?: { side: number; label: string; hot?: boolean }[];
 }
 
@@ -84,7 +85,7 @@ export function drawQuads(quads: Quad[], view: M3): Ink[] {
     const lit = Math.max(0, dot(f.n, LIGHT) * (printSide ? 1 : -1));
     const tone = q.tone ? ` ${q.tone}` : '';
     out.push({ polys: [poly], cls: (printSide ? 'face' : 'back') + tone, opacity });
-    if (!q.ghost) out.push({ polys: [poly], cls: 'shade', opacity: 0.3 * (1 - lit) });
+    if (!q.ghost) out.push({ polys: [poly], cls: 'shade', opacity: (q.tone === 'hot' ? 0.12 : 0.3) * (1 - lit) });
     if (printSide && q.mark) {
       const t = q.mark.t;
       out.push({
@@ -94,12 +95,13 @@ export function drawQuads(quads: Quad[], view: M3): Ink[] {
     }
     if (printSide && q.tone === 'gap') out.push({ polys: [[flat(f.center)]], cls: 'ask', text: '?' });
     out.push({ polys: [poly], cls: 'line' + tone, opacity: q.ghost ? 0.4 : 1 });
+    if (printSide && q.note) out.push({ polys: [[flat(at(f, 0, q.mark || q.tone === 'gap' ? -0.76 : 0))]], cls: 'note', text: q.note });
     if (printSide) for (const e of q.edges ?? []) {
       const [dx, dy] = [[0, 1], [1, 0], [0, -1], [-1, 0]][e.side]!;
-      const [k, inset] = [0.86, 0.93];
+      const [k, inset] = [0.8, 0.85];
       const end = (s: number) => flat(at(f, dx! * inset + (dx ? 0 : s * k), dy! * inset + (dy ? 0 : s * k)));
       out.push({ polys: [[end(-1), end(1)]], cls: e.hot ? 'edge hot' : 'edge', open: true });
-      if (e.label) out.push({ polys: [[flat(at(f, dx! * 0.52, dy! * 0.52))]], cls: e.hot ? 'tag hot' : 'tag', text: e.label });
+      if (e.label) out.push({ polys: [[flat(at(f, dx! * 0.46, dy! * 0.46))]], cls: e.hot ? 'tag hot' : 'tag', text: e.label });
     }
   }
   return out;

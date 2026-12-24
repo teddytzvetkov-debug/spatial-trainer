@@ -8,8 +8,8 @@ export const netsType: QuestionType<NetBody> = {
   key: 'NET',
   name: 'Cube nets',
   levels: {
-    1: { title: 'Strip nets', detail: 'Plain marks. Spot faces that end up opposite.' },
-    2: { title: 'All 11 nets', detail: 'Mirror images join the wrong answers.' },
+    1: { title: 'Strip nets', detail: 'Four in a row plus two. Plain marks.' },
+    2: { title: 'All 11 nets', detail: 'Every shape a cube can unfold into.' },
     3: { title: 'Arrows and stripes', detail: 'Which way a mark points now matters.' },
     4: { title: 'Near misses', detail: 'Repeated marks, one quarter turn apart.' },
     5: { title: 'Work backward', detail: 'From cube to net, and from net to net.' },
@@ -17,4 +17,5 @@ export const netsType: QuestionType<NetBody> = {
   generate,
   verify,
   explain: (d, choice) => explain(d.body, d.answer, choice),
+  picturable: (d, level) => level >= 3 && ['whichCube', 'edge', 'missing', 'sameCube'].includes(d.format),
 };

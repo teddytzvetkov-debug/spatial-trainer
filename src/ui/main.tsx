@@ -2,17 +2,27 @@ import { render } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import type { Level } from '../engine/types';
 import { parseId } from '../engine/build';
+import { TYPES, typeByKey } from '../engine/registry';
 import { Home } from './Home';
 import { Practice } from './Practice';
 import './style.css';
 
-const saved = () => { try { const n = Number(localStorage.getItem('level')); return (n >= 1 && n <= 5 ? n : 1) as Level; } catch { return 1 as Level; } };
+const recall = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
+const remember = (key: string, value: string) => { try { localStorage.setItem(key, value); } catch { /* not essential */ } };
+const savedType = () => { const t = recall('type'); return t && typeByKey(t) ? t : TYPES[0]!.key; };
+/** Each type keeps its own level. 'level' is where the first release stored it. */
+const savedLevel = (type: string) => {
+  const n = Number(recall(`level-${type}`) ?? (type === TYPES[0]!.key ? recall('level') : null));
+  return (n >= 1 && n <= 5 ? n : 1) as Level;
+};
 
 function App() {
-  const [level, pick] = useState<Level>(saved);
+  const [type, pickType] = useState(savedType);
+  const [level, pickLevel] = useState<Level>(() => savedLevel(type));
   const [open, setOpen] = useState<{ only?: string } | null>(null);
   const [update, setUpdate] = useState<ServiceWorker | null>(null);
-  const setLevel = (l: Level) => { pick(l); try { localStorage.setItem('level', String(l)); } catch { /* not essential */ } };
+  const setLevel = (l: Level) => { pickLevel(l); remember(`level-${type}`, String(l)); };
+  const setType = (t: string) => { pickType(t); pickLevel(savedLevel(t)); remember('type', t); };
 
   useEffect(() => {
     if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
@@ -35,12 +45,12 @@ function App() {
 
   if (open) {
     const p = open.only ? parseId(open.only) : null;
-    return <Practice type={p?.type ?? 'NET'} level={p?.level ?? level} only={open.only} onClose={() => setOpen(null)} />;
+    return <Practice type={p?.type ?? type} level={p?.level ?? level} only={open.only} onLevel={setLevel} onClose={() => setOpen(null)} />;
   }
   return (
     <>
       {update && <button class="update" onClick={reload}>A new version is ready. Tap to update.</button>}
-      <Home level={level} setLevel={setLevel} onStart={() => { scrollTo(0, 0); setOpen({}); }} onOpen={(only) => { scrollTo(0, 0); setOpen({ only }); }} />
+      <Home type={type} setType={setType} level={level} setLevel={setLevel} onStart={() => { scrollTo(0, 0); setOpen({}); }} onOpen={(only) => { scrollTo(0, 0); setOpen({ only }); }} />
     </>
   );
 }

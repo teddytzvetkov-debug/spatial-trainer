@@ -1,7 +1,9 @@
 import type { ComponentChildren } from 'preact';
 import type { Question } from '../engine/types';
 import { boxOf, drawCube, drawNet, drawTile, matchBoxes, type Ink } from '../draw/draw';
-import { edgeTags, scenesFor, type Scene } from '../draw/replay';
+import { edgeTags, halfwayScene, scenesFor, type Scene } from '../draw/replay';
+import { buildQuestion, newSeed, questionId } from '../engine/build';
+import { landingFor, PLACES } from '../questions/nets/landing';
 import { paint } from '../geometry/cube';
 import { viewFault } from '../questions/nets/diagnose';
 import { LETTERS, type NetBody } from '../questions/nets/model';
@@ -9,7 +11,8 @@ import { Picture } from './Picture';
 
 /** How a question type appears. Add an entry to VIEWS for each new type. */
 export interface TypeView {
-  Stimulus(p: { q: Question<any> }): ComponentChildren;
+  /** `hidden` while the options are still covered: leave out anything that gives them away. */
+  Stimulus(p: { q: Question<any>; hidden: boolean }): ComponentChildren;
   /** Option pictures. After an answer, the picked wrong option can show where its fault is. */
   options(q: Question<any>, revealed: number | null): ComponentChildren[];
   scenes(q: Question<any>, choice: number | null): Scene[];
@@ -17,17 +20,23 @@ export interface TypeView {
   row(q: Question<any>): boolean;
   /** What to say after a right answer. */
   praise(q: Question<any>): string;
+  /** A question asked with the replay stopped partway, before the answer is shown. */
+  halfway(q: Question<any>, wrongPick: number | null): Halfway;
+  /** Something to play with on the home screen. */
+  toy(): Scene[];
 }
+
+export interface Halfway { scene: Scene; ask: string; note: string; options: readonly string[]; answer: number }
 
 const set = (inks: Ink[][]) => { const b = matchBoxes(inks.map((k) => boxOf(k, 0.12))); return inks.map((k, i) => <Picture inks={k} box={b[i]!} />); };
 
 const nets: TypeView = {
-  Stimulus({ q }: { q: Question<NetBody> }) {
+  Stimulus({ q, hidden }: { q: Question<NetBody>; hidden: boolean }) {
     const b = q.body;
     switch (b.kind) {
       case 'whichNet': return <Picture inks={drawCube(b.view)} label="The cube" />;
       case 'opposite': return <Picture inks={drawNet(b.net, (i) => ({ mark: b.net.marks[i], ...(i === b.asked ? { tone: 'hot' as const } : {}) }))} label="The net, one face marked" />;
-      case 'edge': return <Picture inks={drawNet(b.net, (i) => ({ edges: edgeTags(i, b.asked, b.options) }))} label="The net, one edge marked and four lettered" />;
+      case 'edge': return <Picture inks={drawNet(b.net, (i) => ({ edges: edgeTags(i, b.asked, hidden ? [] : b.options) }))} label="The net, one edge marked" />;
       case 'missing': return (
         <div class="pair">
           <Picture inks={drawNet(b.net, (i) => (i === b.gap ? { tone: 'gap' as const } : { mark: b.net.marks[i] }))} label="The net with a gap" />
@@ -54,6 +63,19 @@ const nets: TypeView = {
     }
   },
   scenes: (q: Question<NetBody>, choice) => scenesFor(q.body, q.answer, choice),
+  halfway(q: Question<NetBody>, wrongPick) {
+    return {
+      scene: halfwayScene(q.body, wrongPick), ask: 'Where does the orange face land?', options: PLACES,
+      note: q.body.kind === 'whichNet' && wrongPick !== null ? 'This is the net you picked. The square marked FRONT stays still.' : 'The square marked FRONT stays still.',
+      answer: landingFor(q.body, wrongPick).answer,
+    };
+  },
+  toy() {
+    for (;;) {
+      const q = buildQuestion(questionId('NET', 3, newSeed())) as Question<NetBody>;
+      if (q.format === 'whichCube') return scenesFor(q.body, q.answer, null);
+    }
+  },
   row: (q) => ['opposite', 'missing', 'edge'].includes(q.format),
   praise(q: Question<NetBody>) {
     const letter = LETTERS[q.answer]!;

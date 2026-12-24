@@ -1,9 +1,11 @@
+import { landingFor } from '../questions/nets/landing';
 import { closest, look, paint, shows, SPOT_FRAMES, type CubeView, type PaintedCube } from '../geometry/cube';
 import { fold, hub, type Mark, type Net, type Shape } from '../geometry/net';
-import { apply, IDENTITY, matOf, mul, quatOf, ROTATIONS, same, slerp, type M3 } from '../geometry/vec';
+import { apply, IDENTITY, mul, ROTATIONS, same, type M3 } from '../geometry/vec';
 import type { Edge, NetBody } from '../questions/nets/model';
 import { LETTERS } from '../questions/nets/model';
-import { drawQuads, ISO, netQuads, type Ink, type Quad } from './draw';
+import { foldAngle, sceneView } from './camera';
+import { drawQuads, netQuads, type Ink, type Quad } from './draw';
 
 /** One foldable net, ending in a chosen stance. */
 export interface Scene {
@@ -14,24 +16,12 @@ export interface Scene {
   dress(i: number, t: number): Omit<Quad, 'frame'>;
 }
 
-const ease = (a: number, b: number, t: number) => { const x = Math.min(1, Math.max(0, (t - a) / (b - a))); return x * x * (3 - 2 * x); };
-export const CLOSED_AT = 0.68;
-
-const Q_FLAT = quatOf(IDENTITY), Q_ISO = quatOf(ISO);
-/** t runs 0 to 1: tip the net over, fold it shut, then turn the cube to match the picture. */
-export function sceneView(s: Scene, t: number): M3 {
-  if (t <= 0) return IDENTITY;
-  if (t >= 1) return mul(ISO, s.stand);
-  if (t < CLOSED_AT) return matOf(slerp(Q_FLAT, Q_ISO, ease(0, 0.28, t)));
-  return matOf(slerp(Q_ISO, quatOf(mul(ISO, s.stand)), ease(CLOSED_AT + 0.02, 1, t)));
-}
 export function drawScene(s: Scene, t: number, orbit: M3 = IDENTITY): Ink[] {
-  const angle = t >= CLOSED_AT ? Math.PI / 2 : (ease(0.1, CLOSED_AT, t) * Math.PI) / 2;
-  const quads = netQuads(s.shape, s.root, angle, (i) => s.dress(i, t));
+  const quads = netQuads(s.shape, s.root, foldAngle(t), (i) => s.dress(i, t));
   const mid = [0, 1, 2].map((k) => quads.reduce((a, q) => a + q.frame.center[k]!, 0) / 6);
   return drawQuads(quads.map((q) => ({
     ...q, frame: { ...q.frame, center: [q.frame.center[0] - mid[0]!, q.frame.center[1] - mid[1]!, q.frame.center[2] - mid[2]!] },
-  })), mul(orbit, sceneView(s, t)));
+  })), mul(orbit, sceneView(s.stand, t)));
 }
 
 function toView(label: string, net: Net, view: CubeView, hot?: number): Scene {
@@ -87,6 +77,19 @@ export function scenesFor(body: NetBody, answer: number, choice: number | null):
         ...(missed ? [toView('Your pick', body.options[choice]!, view)] : [])];
     }
   }
+}
+
+export function halfwayScene(body: NetBody, wrongPick: number | null): Scene {
+  const x = landingFor(body, wrongPick);
+  return {
+    label: 'Halfway', shape: x.net.shape, root: x.root, stand: IDENTITY,
+    dress: (i) => ({
+      ...(i === x.gap ? {} : { mark: x.net.marks[i] }),
+      ...(body.kind === 'edge' ? { edges: edgeTags(i, body.asked, body.options) } : {}),
+      ...(i === x.cell ? { tone: 'hot' as const } : i === x.gap ? { tone: 'gap' as const } : {}),
+      ...(i === x.root ? { note: 'FRONT' } : {}),
+    }),
+  };
 }
 
 export const edgeTags = (cell: number, asked: Edge, options: Edge[]) => [
