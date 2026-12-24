@@ -4,7 +4,9 @@ import type { Level } from '../engine/types';
 import { parseId } from '../engine/build';
 import { TYPES, typeByKey } from '../engine/registry';
 import { Home } from './Home';
-import { Practice } from './Practice';
+import { ChoicePractice } from './ChoicePractice';
+import { SketchPractice } from './SketchPractice';
+import { CHOICE_VIEWS } from './views';
 import './style.css';
 
 const recall = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
@@ -13,7 +15,7 @@ const savedType = () => { const t = recall('type'); return t && typeByKey(t) ? t
 /** Each type keeps its own level. 'level' is where the first release stored it. */
 const savedLevel = (type: string) => {
   const n = Number(recall(`level-${type}`) ?? (type === TYPES[0]!.key ? recall('level') : null));
-  return (n >= 1 && n <= 5 ? n : 1) as Level;
+  return (typeByKey(type)?.levels[n as Level] ? n : 1) as Level;
 };
 
 function App() {
@@ -45,6 +47,7 @@ function App() {
 
   if (open) {
     const p = open.only ? parseId(open.only) : null;
+    const Practice = CHOICE_VIEWS[p?.type ?? type] ? ChoicePractice : SketchPractice;
     return <Practice type={p?.type ?? type} level={p?.level ?? level} only={open.only} onLevel={setLevel} onClose={() => setOpen(null)} />;
   }
   return (

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { makeRng } from '../src/engine/rng';
-import { LEVELS } from '../src/engine/types';
+import { choiceOf, LEVELS } from '../src/engine/types';
 import { drawCube, drawNet, type Ink } from '../src/draw/draw';
 import { drawScene, scenesFor } from '../src/draw/replay';
 import { netsType } from '../src/questions/nets';
@@ -27,22 +27,22 @@ it('the replay starts as the printed net and ends as the picture in the correct 
     const d = netsType.generate(level, makeRng(`draw-${level}-${i}`));
     if (!d) continue;
     const b = d.body;
-    const [scene] = scenesFor(b, d.answer, null);
+    const [scene] = scenesFor(b, choiceOf(d).answer, null);
     if (b.kind === 'whichCube') {
       expect(alike(trace(drawScene(scene!, 0)), trace(drawNet(b.net)))).toBe(true);
       const end = trace(drawScene(scene!, 1).filter((k) => k.cls !== 'back'));
-      expect(alike(end, trace(drawCube(b.options[d.answer]!)))).toBe(true);
-      b.options.forEach((v, k) => { if (k !== d.answer) expect(alike(end, trace(drawCube(v)))).toBe(false); });
+      expect(alike(end, trace(drawCube(b.options[choiceOf(d).answer]!)))).toBe(true);
+      b.options.forEach((v, k) => { if (k !== choiceOf(d).answer) expect(alike(end, trace(drawCube(v)))).toBe(false); });
       cubes++;
     } else if (b.kind === 'whichNet') {
-      expect(alike(trace(drawScene(scene!, 0)), trace(drawNet(b.options[d.answer]!)))).toBe(true);
+      expect(alike(trace(drawScene(scene!, 0)), trace(drawNet(b.options[choiceOf(d).answer]!)))).toBe(true);
       expect(alike(trace(drawScene(scene!, 1)), trace(drawCube(b.view)))).toBe(true);
       cubes++;
     } else if (b.kind === 'missing') {
       expect(alike(trace(drawScene(scene!, 1)), trace(drawCube(b.view)))).toBe(true);
       cubes++;
     } else if (b.kind === 'sameCube') {
-      const s = scenesFor(b, d.answer, (d.answer + 1) % 4).map((x) => trace(drawScene(x, 1)));
+      const s = scenesFor(b, choiceOf(d).answer, (choiceOf(d).answer + 1) % 4).map((x) => trace(drawScene(x, 1)));
       expect(alike(s[0]!, s[1]!)).toBe(true);
       expect(alike(s[0]!, s[2]!)).toBe(false);
       cubes++;

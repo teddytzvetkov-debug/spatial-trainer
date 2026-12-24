@@ -157,3 +157,30 @@ details li button { min-height: 44px; font-weight: 600; }
   .practice:has(.after) .stage { flex: none; height: 200px; }
   .practice:has(.after) .primary { position: sticky; bottom: 8px; }
 }
+
+/* Drawing views */
+.i-solid { fill: color-mix(in srgb, var(--shade) var(--s), var(--face)); stroke: color-mix(in srgb, var(--shade) var(--s), var(--face)); stroke-width: .02; }
+.i-line.i-solid { fill: none; stroke: var(--line); stroke-width: .05; }
+.picture .i-side { font-size: .3px; font-weight: 600; fill: var(--soft); letter-spacing: .02px; }
+.i-solidline { fill: none; stroke: var(--ink); stroke-width: .07; }
+.i-dash { fill: none; stroke: var(--ink); stroke-width: .05; stroke-dasharray: .2 .1333; stroke-linecap: butt !important; }
+.i-guide { fill: none; stroke: var(--rule); stroke-width: .03; }
+.reveal { display: grid; grid-template-columns: 1.9fr 1fr; gap: 12px; }
+.reveal.one { grid-template-columns: 1fr 1fr; }
+.reveal > div { min-width: 0; min-height: 0; }
+.blank { border: 1.5px dashed var(--rule); border-radius: 12px; margin: 4px 0; }
+.checks { flex: none; background: var(--sheet); border-radius: 12px; }
+.checks label { position: relative; display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 4px 14px; font-weight: 600; cursor: pointer; }
+.checks label + label { border-top: 1px solid var(--rule); }
+.checks input { position: absolute; opacity: 0; }
+.checks i { width: 28px; height: 28px; flex: none; border: 1.5px solid var(--soft); border-radius: 6px; }
+.checks i svg { display: none; width: 100%; height: 100%; fill: none; stroke: var(--pad); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.checks input:checked + i { background: var(--good); border-color: var(--good); }
+.checks input:checked + i svg { display: block; }
+.checks label:has(:focus-visible) { outline: 3px solid var(--hot); outline-offset: -3px; border-radius: 12px; }
+.ask h1.good { color: var(--good); }
+@media (max-height: 700px) {
+  .s-grade { height: auto; min-height: 100dvh; }
+  .s-grade .stage { flex: none; height: 230px; }
+  .s-grade .primary { position: sticky; bottom: 8px; }
+}

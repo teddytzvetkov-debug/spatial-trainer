@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { makeRng } from '../src/engine/rng';
 import { buildQuestion, questionId } from '../src/engine/build';
-import { LEVELS } from '../src/engine/types';
+import { choiceOf, LEVELS } from '../src/engine/types';
 import { netsType } from '../src/questions/nets';
 import { look, mirror, paint, shows, SPOTS } from '../src/geometry/cube';
 import { byPeriod, GLYPH_IDS, inked, TURN_PERIOD } from '../src/geometry/glyphs';
@@ -128,12 +128,12 @@ describe.each(LEVELS.map((l) => [l] as const))('level %i', (level) => {
       made++;
       const v = netsType.verify(d);
       if (!v.ok) throw new Error(`level ${level} draw ${i} ${d.format}: ${v.problems.join('; ')}`);
-      positions[d.answer]!++;
+      positions[choiceOf(d).answer]!++;
       formats[d.format] = (formats[d.format] ?? 0) + 1;
       unique.add(JSON.stringify(d.body));
       for (let c = 0; c < 4; c++) {
         const m = netsType.explain(d, c);
-        if ((m === null) !== (c === d.answer)) throw new Error(`level ${level} draw ${i}: no reason for option ${c}`);
+        if ((m === null) !== (c === choiceOf(d).answer)) throw new Error(`level ${level} draw ${i}: no reason for option ${c}`);
         if (m) tags[m.tag] = (tags[m.tag] ?? 0) + 1;
       }
     }
@@ -152,5 +152,5 @@ describe.each(LEVELS.map((l) => [l] as const))('level %i', (level) => {
 
 it('catches a deliberately broken question', () => {
   const d = netsType.generate(3, makeRng('broken'))!;
-  expect(netsType.verify({ ...d, answer: (d.answer + 1) % 4 }).ok).toBe(false);
+  expect(netsType.verify({ ...d, response: { kind: 'choice', optionCount: 4, answer: (choiceOf(d).answer + 1) % 4 } }).ok).toBe(false);
 });

@@ -17,18 +17,19 @@ export function recent(log: Attempt[], type: string, level: Level): Recent {
 }
 
 /** Level to move to, once there are 20 first tries in a row at this level. "Not sure" counts as not right. */
-export function nextLevel(log: Attempt[], type: string, level: Level): Level {
+export function nextLevel(log: Attempt[], type: string, level: Level, top: Level = 5): Level {
   const mine = scored(log, type);
   let run = 0;
   while (run < mine.length && mine[mine.length - 1 - run]!.level === level) run++;
   if (run < WINDOW) return level;
   const share = mine.slice(-WINDOW).filter((a) => a.first === 'right').length / WINDOW;
-  if (share >= MOVE_UP && level < 5) return (level + 1) as Level;
+  if (share >= MOVE_UP && level < top) return (level + 1) as Level;
   if (share < MOVE_DOWN && level > 1) return (level - 1) as Level;
   return level;
 }
 
 const FAMILY: Record<string, string> = {
+  outline: 'Outline', visible: 'Visible edges', hidden: 'Hidden edges', aligned: 'Views not lined up', mirrored: 'Mirrored views',
   mirror: 'Mirror images', reversed: 'Mirror images', opposite: 'Opposite faces', adjacent: 'Opposite faces',
   'quarter-turn': 'Faces turned the wrong way', 'half-turn': 'Faces turned the wrong way', turned: 'Faces turned the wrong way',
   edge: 'Matching edges', swapped: 'Faces in the wrong place', corner: 'Faces in the wrong place', different: 'Faces in the wrong place',
@@ -40,7 +41,11 @@ export function commonMistake(log: Attempt[], type: string): { name: string; cou
   const last = log.filter((a) => a.type === type && a.first === 'wrong' && a.tag).slice(-10);
   if (last.length < 3) return null;
   const tally = new Map<string, number>();
-  for (const a of last) tally.set(family(a.tag!), (tally.get(family(a.tag!)) ?? 0) + 1);
+  for (const a of last) {
+    // A drawing can miss several checks at once. Count each.
+    const tags = a.checklist ? Object.keys(a.checklist).filter((k) => !a.checklist![k]) : [a.tag!];
+    for (const name of new Set(tags.map(family))) tally.set(name, (tally.get(name) ?? 0) + 1);
+  }
   const [name, count] = [...tally].sort((a, b) => b[1] - a[1])[0]!;
   return count > 1 ? { name, count, of: last.length } : null;
 }
@@ -51,6 +56,12 @@ export function pace(log: Attempt[], type: string, level: Level): { think: numbe
   const last = scored(log, type).filter((a) => a.level === level && a.thinkMs !== null && a.chooseMs !== null).slice(-WINDOW);
   if (last.length < 5) return null;
   return { think: median(last.map((a) => a.thinkMs!))! / 1000, choose: median(last.map((a) => a.chooseMs!))! / 1000 };
+}
+
+/** Typical seconds spent on a drawing at this level. */
+export function drawTime(log: Attempt[], type: string, level: Level): number | null {
+  const last = scored(log, type).filter((a) => a.level === level && a.checklist).slice(-WINDOW);
+  return last.length < 3 ? null : median(last.map((a) => a.ms))! / 1000;
 }
 
 const DAY = 86400000;

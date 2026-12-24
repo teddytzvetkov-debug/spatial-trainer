@@ -10,6 +10,8 @@ export interface Ink {
   open?: boolean;
   opacity?: number;
   text?: string;
+  /** Share of shadow mixed into the face colour, so neighbouring squares blend with no seam. */
+  shadow?: number;
 }
 export interface Quad {
   frame: PlacedFrame;
@@ -125,7 +127,8 @@ export interface Box { x: number; y: number; w: number; h: number }
 export function boxOf(inks: Ink[], pad = 0.15): Box {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const k of inks) for (const p of k.polys) for (const [x, y] of p) {
-    x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+    const [a, b] = k.cls === 'side' ? [0.55, 0.15] : [0, 0]; // room for a word
+    x0 = Math.min(x0, x - a); x1 = Math.max(x1, x + a); y0 = Math.min(y0, y - b); y1 = Math.max(y1, y + b);
   }
   return { x: x0 - pad, y: y0 - pad, w: x1 - x0 + 2 * pad, h: y1 - y0 + 2 * pad };
 }

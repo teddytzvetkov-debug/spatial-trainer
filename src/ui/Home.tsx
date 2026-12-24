@@ -1,12 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { parseId, questionId } from '../engine/build';
 import { TYPES, typeByKey } from '../engine/registry';
-import { ENGINE_VERSION, LEVELS, type Level } from '../engine/types';
+import { ENGINE_VERSION, levelsOf, type Level } from '../engine/types';
 import { allAttempts, allReports, importBackup } from '../store/db';
 import { fromFile, toFile, type Attempt, type Report } from '../store/model';
-import { commonMistake, MOVE_DOWN, MOVE_UP, pace, recent, WINDOW } from '../training/progress';
-import { Replay } from './Replay';
-import { VIEWS } from './views';
+import { commonMistake, drawTime, MOVE_DOWN, MOVE_UP, pace, recent, WINDOW } from '../training/progress';
+import { TOYS } from './views';
 
 interface Props {
   type: string; setType(t: string): void;
@@ -31,7 +30,8 @@ export function Home({ type: key, setType, level, setLevel, onStart, onOpen }: P
   const load = () => Promise.all([allAttempts(), allReports()]).then(([a, r]) => { setLog(a); setReports(r); setLoaded(true); }, () => setBackupNote('This phone isn’t letting the app read its saved answers.'));
   useEffect(() => { load(); }, []);
 
-  const toy = useMemo(() => VIEWS[key]!.toy(), [key]);
+  const { hint, Toy } = TOYS[key]!;
+  const sketch = drawTime(log, key, level);
   const slip = commonMistake(log, key);
   const speed = pace(log, key, level);
 
@@ -80,25 +80,25 @@ export function Home({ type: key, setType, level, setLevel, onStart, onOpen }: P
 
   return (
     <main class="home">
-      <header><h1>{type.name}</h1><p>Drag the slider to fold this one.</p></header>
+      <header><h1>{type.name}</h1><p>{hint}</p></header>
       {TYPES.length > 1 && (
         <div class="tabs" role="group" aria-label="Question type">
           {TYPES.map((t) => <button key={t.key} aria-pressed={t.key === key} onClick={() => setType(t.key)}>{t.name}</button>)}
         </div>
       )}
-      <Replay key={key} scenes={toy} autoplay={false} resting={0.36} />
+      <Toy key={key} />
       {onIphone() && !standalone() && (
         <p class="install"><b>Install it first.</b> Tap Share, then Add to Home Screen. The installed app keeps its own history, so practice there from the start.</p>
       )}
       <fieldset class="levels">
         <legend>Level</legend>
-        {LEVELS.map((l) => {
+        {levelsOf(type).map((l) => {
           const r = recent(log, key, l);
           return (
             <label key={l} class={l === level ? 'on' : ''}>
               <input type="radio" name="level" checked={l === level} onChange={() => setLevel(l)} />
               <b>{l}</b>
-              <span><strong>{type.levels[l].title}</strong><small>{type.levels[l].detail}</small></span>
+              <span><strong>{type.levels[l]!.title}</strong><small>{type.levels[l]!.detail}</small></span>
               {r.total > 0 && <em><i>{r.right}/{r.total}</i>{r.unsure > 0 && <small>{r.unsure} not sure</small>}</em>}
             </label>
           );
@@ -107,6 +107,7 @@ export function Home({ type: key, setType, level, setLevel, onStart, onOpen }: P
       <section class="facts">
         <p>Scores are first tries from your last {WINDOW} at each level. {pct(MOVE_UP)} or better moves you up, below {pct(MOVE_DOWN)} moves you back.</p>
         {slip && <p><b>{slip.name}:</b> {slip.count} of your last {slip.of} misses.</p>}
+        {sketch && <p><b>Level {level} drawings:</b> about {sketch < 90 ? `${Math.round(sketch)} s` : `${(sketch / 60).toFixed(1)} min`} each.</p>}
         {speed && <p><b>Level {level} pace:</b> {secs(speed.think)} s picturing, {secs(speed.choose)} s choosing.{speed.choose > speed.think ? ' Choosing takes longer, so you may be eliminating options instead of picturing the cube.' : ''}</p>}
       </section>
       <details>

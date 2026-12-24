@@ -1,4 +1,4 @@
-import type { Draft, Verdict } from '../../engine/types';
+import { choiceOf, type Draft, type Verdict } from '../../engine/types';
 import type { CubeView } from '../../geometry/cube';
 import { TURN_PERIOD } from '../../geometry/glyphs';
 import type { Mark, Net } from '../../geometry/net';
@@ -24,7 +24,8 @@ const edge = (c: Corners[], e: { cell: number; side: number }) =>
 const canon = (m: Mark) => ({ g: m.g, t: m.t % TURN_PERIOD[m.g]! });
 const picture = (o: unknown): string => JSON.stringify(o, (_, v) => (v && typeof v === 'object' && 'g' in v ? canon(v) : v));
 
-export function verify({ body, answer, optionCount }: Draft<NetBody>): Verdict {
+export function verify(draft: Draft<NetBody>): Verdict {
+  const { body } = draft, { answer, optionCount } = choiceOf(draft);
   let right: boolean[];
   let pictures: unknown[];
   switch (body.kind) {

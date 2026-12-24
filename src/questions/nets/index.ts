@@ -1,4 +1,4 @@
-import type { QuestionType } from '../../engine/types';
+import { choiceOf, type QuestionType } from '../../engine/types';
 import { explain } from './diagnose';
 import { generate } from './generate';
 import type { NetBody } from './model';
@@ -16,6 +16,6 @@ export const netsType: QuestionType<NetBody> = {
   },
   generate,
   verify,
-  explain: (d, choice) => explain(d.body, d.answer, choice),
+  explain: (d, choice) => explain(d.body, choiceOf(d).answer, choice),
   picturable: (d, level) => level >= 3 && ['whichCube', 'edge', 'missing', 'sameCube'].includes(d.format),
 };

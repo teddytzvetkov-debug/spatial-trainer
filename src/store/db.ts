@@ -35,7 +35,7 @@ async function run<T>(store: string, mode: IDBTransactionMode, act: (s: IDBObjec
 export const addAttempt = (a: Attempt) => run('attempts', 'readwrite', (s) => s.add(a));
 /** Adds the second try and halfway answer to a line already saved. */
 export const updateAttempt = (key: IDBValidKey, a: Attempt) => run('attempts', 'readwrite', (s) => s.put(a, key));
-export const allAttempts = () => run<Attempt[]>('attempts', 'readonly', (s) => s.getAll()).then((x) => x.sort((a, b) => a.at - b.at));
+export const allAttempts = () => run<Attempt[]>('attempts', 'readonly', (s) => s.getAll()).then((x) => x.map((a) => upgrade(a as unknown as Record<string, unknown>)).sort((a, b) => a.at - b.at));
 export const saveReport = (r: Report) => run('reports', 'readwrite', (s) => s.put(r));
 export const allReports = () => run<Report[]>('reports', 'readonly', (s) => s.getAll());
 

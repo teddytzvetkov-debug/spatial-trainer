@@ -3,7 +3,7 @@ import { chromium, webkit } from 'playwright';
 import { readFileSync } from 'node:fs';
 import { preview } from 'vite';
 import { buildQuestion } from '../src/engine/build';
-import { LEVELS } from '../src/engine/types';
+import { choiceOf, LEVELS } from '../src/engine/types';
 
 const server = await preview({ preview: { port: 4179 } });
 const url = 'http://localhost:4179/spatial-trainer/';
@@ -28,7 +28,7 @@ for (const [name, size, dark] of [['big', { width: 393, height: 852 }, false], [
       const out: string[] = [];
       const d = document.documentElement;
       if (d.scrollWidth > innerWidth) out.push('sideways scroll');
-      if (document.querySelector('.practice') && !(innerHeight <= 700 && document.querySelector('.after')) && !(innerHeight <= 640 && document.querySelector('.s-halfway')) && d.scrollHeight > innerHeight + 1) out.push(`overflows by ${d.scrollHeight - innerHeight}`);
+      if (document.querySelector('.practice') && !(innerHeight <= 700 && document.querySelector('.after, .s-grade')) && !(innerHeight <= 640 && document.querySelector('.s-halfway')) && d.scrollHeight > innerHeight + 1) out.push(`overflows by ${d.scrollHeight - innerHeight}`);
       for (const b of document.querySelectorAll('.practice button')) { const r = b.getBoundingClientRect(); if (r.height < 43.5 || r.width < 43.5) out.push(`small target ${b.textContent} ${r.width}x${r.height}`); }
       const st = document.querySelector('.stage')?.getBoundingClientRect(); if (st && st.height < (innerHeight <= 640 ? 100 : 120)) out.push('picture only ' + st.height + ' tall');
       const a = document.querySelector('.after');
@@ -51,18 +51,60 @@ for (const [name, size, dark] of [['big', { width: 393, height: 852 }, false], [
       await page.click('.primary');
     }
     await fits(k); await shot('1');
-    const bad = (q.answer + 1) % 4;
+    const bad = (choiceOf(q).answer + 1) % 4;
     await page.click(`.option:nth-child(${bad + 1})`);
     await fits(`${k} retry`); await shot('2');
     if (!(await page.isDisabled(`.option:nth-child(${bad + 1})`))) problems.push(`${name} ${k}: wrong option still open`);
     if (await page.$('.after')) problems.push(`${name} ${k}: answer shown before the second try`);
-    await page.click(`.option:nth-child(${((q.answer + 2) % 4) + 1})`);
+    await page.click(`.option:nth-child(${((choiceOf(q).answer + 2) % 4) + 1})`);
     await page.waitForTimeout(1900);
     await fits(`${k} halfway`); await shot('3');
-    await page.click(`.places button:nth-child(${(q.answer % 5) + 1})`);
+    await page.click(`.places button:nth-child(${(choiceOf(q).answer % 5) + 1})`);
     await page.waitForTimeout(3300);
     await fits(`${k} after`); await shot('4');
   }
+
+  // Drawing views: one miss with the full loop, one all correct, one not sure, at each level.
+  await page.goto(url);
+  await page.click('.tabs button:has-text("Drawing views")');
+  await page.waitForTimeout(200);
+  await page.screenshot({ path: `shots/${name}-V-home.png` });
+  for (const l of [1, 2, 3]) {
+    await page.click(`.levels label:nth-of-type(${l})`);
+    await page.click('.dock button');
+    const shot = async (n: string) => { await fits(`view ${l} ${n}`); await page.screenshot({ path: `shots/${name}-V${l}-${n}.png` }); };
+    await shot('0draw');
+    await page.click('.primary');
+    await shot('1grade');
+    const n = await page.locator('.checks label').count();
+    if (n !== [3, 4, 5][l - 1]) problems.push(`${name} view ${l}: ${n} checks`);
+    for (let i = 1; i < n; i++) await page.click(`.checks label:nth-of-type(${i})`);
+    await page.click('.primary');
+    await shot('2turn');
+    await page.click('.tabs button:first-child');
+    await page.waitForTimeout(900);
+    await shot('3front');
+    await page.click('.primary');
+    if (await page.locator('.stage svg').count()) problems.push(`${name} view ${l}: something to copy while redrawing`);
+    await shot('4redraw');
+    await page.click('.primary');
+    await shot('5compare');
+    await page.click('.primary');
+    await page.waitForSelector('.s-draw');
+    await page.click('.primary');
+    for (let i = 1; i <= n; i++) await page.click(`.checks label:nth-of-type(${i})`);
+    await page.click('.primary');
+    await shot('6won');
+    await page.click('.primary');
+    await page.waitForSelector('.s-draw');
+    await page.click('.unsure');
+    await page.waitForSelector('.s-turn');
+    await page.click('.icon');
+    await page.waitForTimeout(200);
+    const got = await page.textContent(`.levels label:nth-of-type(${l}) em`);
+    if (got !== '1/31 not sure') problems.push(`${name} view ${l}: history shows ${got}`);
+  }
+  await page.click('.tabs button:has-text("Cube nets")');
 
   // A real run at level 4: 17 right, 1 not sure, 2 wrong. Should end by moving up to level 5.
   await page.goto(url);
@@ -70,7 +112,7 @@ for (const [name, size, dark] of [['big', { width: 393, height: 852 }, false], [
   await page.click('.dock button');
   for (let i = 0; i < 20; i++) {
     const id = (await page.textContent('.seed span'))!.replace('Seed ', '');
-    const { answer } = buildQuestion(id);
+    const { answer } = choiceOf(buildQuestion(id));
     if (i === 3) { await page.click('.unsure'); await page.click('.unsure'); }
     else {
       if (await page.$('.s-think')) await page.click('.primary');

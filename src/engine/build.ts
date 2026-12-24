@@ -14,7 +14,7 @@ export const questionId = (type: string, level: Level, seed: string) => `${type}
 
 export function parseId(text: string): { type: string; level: Level; seed: string } | null {
   const m = /^([A-Z]+)-([1-5])-([0-9A-Z]{6})$/.exec(text.trim().toUpperCase());
-  if (!m || !typeByKey(m[1]!)) return null;
+  if (!m || !typeByKey(m[1]!)?.levels[Number(m[2]) as Level]) return null;
   return { type: m[1]!, level: Number(m[2]) as Level, seed: m[3]! };
 }
 
@@ -23,7 +23,7 @@ export function buildQuestion(id: string): Question {
   const p = parseId(id);
   if (!p) throw new Error(`Not a question seed: ${id}`);
   const type = typeByKey(p.type)!;
-  for (let attempt = 0; attempt < 200; attempt++) {
+  for (let attempt = 0; attempt < 5000; attempt++) {
     const draft = type.generate(p.level, makeRng(`${id}#${attempt}`));
     if (draft && type.verify(draft).ok) return { id, type: p.type, level: p.level, ...draft };
   }

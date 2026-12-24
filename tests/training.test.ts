@@ -3,7 +3,7 @@ import { buildQuestion, questionId } from '../src/engine/build';
 import { HALFWAY, visibleShare } from '../src/draw/camera';
 import { makeRng } from '../src/engine/rng';
 import { typeByKey } from '../src/engine/registry';
-import { LEVELS, type Level } from '../src/engine/types';
+import { choiceOf, LEVELS, type Level } from '../src/engine/types';
 import { ALL_NETS, variants } from '../src/geometry/net';
 import { landingFor, placeByFolding, placeByRolling, PLACES } from '../src/questions/nets/landing';
 import type { NetBody } from '../src/questions/nets/model';
@@ -15,7 +15,7 @@ import { Stopwatch } from '../src/training/stopwatch';
 let clock = 1000;
 const row = (over: Partial<Attempt> = {}): Attempt => ({
   id: `NET-3-${clock}`, at: (clock += 1000), type: 'NET', level: 3, format: 'whichCube', engine: 2, mode: 'practice', first: 'right',
-  choice: 0, tag: null, ms: 9000, thinkMs: 6000, chooseMs: 3000, retry: null, retryRight: null, landing: null, revisit: null, checklist: null, ...over,
+  choice: 0, tag: null, ms: 9000, thinkMs: 6000, chooseMs: 3000, retry: null, retryRight: null, landing: null, revisit: null, checklist: null, item: null, ...over,
 });
 const wrong = (tag = 'mirror', over: Partial<Attempt> = {}) => row({ first: 'wrong', tag, ...over });
 const many = (n: number, f: () => Attempt) => Array.from({ length: n }, f);
@@ -33,7 +33,7 @@ describe('the halfway question', () => {
       const n = PLACES.map(() => 0);
       for (let i = 0; i < 2000; i++) {
         const q = buildQuestion(questionId('NET', l, String(500000 + i)));
-        n[landingFor(q.body as NetBody, (q.answer + 1) % 4).answer]!++;
+        n[landingFor(q.body as NetBody, (choiceOf(q).answer + 1) % 4).answer]!++;
       }
       console.log(`L${l} landing sides`, Object.fromEntries(PLACES.map((p, i) => [p, n[i]])));
       expect(Math.max(...n) / 2000).toBeLessThan(0.3);

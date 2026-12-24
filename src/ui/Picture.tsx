@@ -7,7 +7,8 @@ export function Picture({ inks, box = boxOf(inks), label }: { inks: Ink[]; box?:
     <svg class="picture" viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
       {inks.map((k, i) => k.text
         ? <text key={i} class={`i-${k.cls}`} x={k.polys[0]![0]![0]} y={k.polys[0]![0]![1]} dy=".35em">{k.text}</text>
-        : <path key={i} class={k.cls.split(' ').map((c) => `i-${c}`).join(' ')} d={path(k)} opacity={k.opacity ?? 1} fill-rule="evenodd" />)}
+        : <path key={i} class={k.cls.split(' ').map((c) => `i-${c}`).join(' ')} d={path(k)} opacity={k.opacity ?? 1} fill-rule="evenodd"
+          style={k.shadow === undefined ? undefined : { '--s': `${(k.shadow * 100).toFixed(1)}%` }} />)}
     </svg>
   );
 }

@@ -76,7 +76,7 @@ function place<T>(rng: Rng, options: T[]): { options: T[]; answer: number } {
 }
 
 const draft = (body: NetBody, answer: number, prompt: string, convention = FOLD_RULE): Draft<NetBody> =>
-  ({ format: body.kind, prompt, convention, optionCount: 4, answer, body });
+  ({ format: body.kind, prompt, convention, response: { kind: 'choice', optionCount: 4, answer }, body });
 
 export function generate(level: Level, rng: Rng): Draft<NetBody> | null {
   const r = rng.next();

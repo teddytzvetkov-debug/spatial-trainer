@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { makeRng } from '../src/engine/rng';
-import { LEVELS } from '../src/engine/types';
+import { choiceOf, LEVELS } from '../src/engine/types';
 import { netsType } from '../src/questions/nets';
 import type { NetBody } from '../src/questions/nets/model';
 import type { Net, Shape } from '../src/geometry/net';
@@ -66,9 +66,9 @@ describe.each(LEVELS.map((l) => [l] as const))('level %i', (level) => {
       const d = netsType.generate(level, makeRng(`trick-${level}-${i}`));
       if (!d) continue;
       n++;
-      const p = odds(d.body, d.answer, true);
+      const p = odds(d.body, choiceOf(d).answer, true);
       total += p;
-      simple += odds(d.body, d.answer, false);
+      simple += odds(d.body, choiceOf(d).answer, false);
       const s = (sum[d.format] ??= [0, 0]); s[0] += p; s[1]++;
     }
     console.log(`L${level} trick player ${(100 * total / n).toFixed(1)}% (without deducing the last pair ${(100 * simple / n).toFixed(1)}%)`,
