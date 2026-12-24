@@ -153,7 +153,7 @@ await page.goto(url);
 await page.evaluate(() => navigator.serviceWorker.ready);
 await page.waitForTimeout(500);
 await page.reload();
-await server.close();
+void server.close(); // not awaited: an idle connection can hold it open forever
 await ctx.setOffline(true);
 await page.reload();
 await page.click('.dock button');
