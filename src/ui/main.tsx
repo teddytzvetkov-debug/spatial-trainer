@@ -5,7 +5,8 @@ import { parseId } from '../engine/build';
 import { TYPES, typeByKey } from '../engine/registry';
 import { Home } from './Home';
 import { ChoicePractice } from './ChoicePractice';
-import { SketchPractice } from './SketchPractice';
+import { PadPractice } from './PadPractice';
+import { PaperPractice } from './PaperPractice';
 import { CHOICE_VIEWS } from './views';
 import './style.css';
 
@@ -21,6 +22,8 @@ const savedLevel = (type: string) => {
 function App() {
   const [type, pickType] = useState(savedType);
   const [level, pickLevel] = useState<Level>(() => savedLevel(type));
+  const [paper, setPaperState] = useState(() => recall('paper') === 'yes');
+  const setPaper = (on: boolean) => { setPaperState(on); remember('paper', on ? 'yes' : 'no'); };
   const [open, setOpen] = useState<{ only?: string } | null>(null);
   const [update, setUpdate] = useState<ServiceWorker | null>(null);
   const setLevel = (l: Level) => { pickLevel(l); remember(`level-${type}`, String(l)); };
@@ -47,13 +50,13 @@ function App() {
 
   if (open) {
     const p = open.only ? parseId(open.only) : null;
-    const Practice = CHOICE_VIEWS[p?.type ?? type] ? ChoicePractice : SketchPractice;
+    const Practice = CHOICE_VIEWS[p?.type ?? type] ? ChoicePractice : paper ? PaperPractice : PadPractice;
     return <Practice type={p?.type ?? type} level={p?.level ?? level} only={open.only} onLevel={setLevel} onClose={() => setOpen(null)} />;
   }
   return (
     <>
       {update && <button class="update" onClick={reload}>A new version is ready. Tap to update.</button>}
-      <Home type={type} setType={setType} level={level} setLevel={setLevel} onStart={() => { scrollTo(0, 0); setOpen({}); }} onOpen={(only) => { scrollTo(0, 0); setOpen({ only }); }} />
+      <Home paper={paper} setPaper={setPaper} type={type} setType={setType} level={level} setLevel={setLevel} onStart={() => { scrollTo(0, 0); setOpen({}); }} onOpen={(only) => { scrollTo(0, 0); setOpen({ only }); }} />
     </>
   );
 }

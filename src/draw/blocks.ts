@@ -1,6 +1,7 @@
 import { filled, PICTURE, size, type Blocks, type Line, type View } from '../geometry/blocks';
 import type { Pt } from '../geometry/glyphs';
 import { add, apply, dot, IDENTITY, scale, turnX, turnY, type M3, type V3 } from '../geometry/vec';
+import { ends } from '../questions/views/grade';
 import type { Ink } from './draw';
 
 const LIGHT: V3 = [-0.35, 0.6, 0.72];
@@ -54,6 +55,11 @@ const lineInk = (lines: Line[], x: number, y: number): Ink[] => {
   return [true, false].map((h): Ink => ({ polys: lines.filter((l) => l.hidden === h).map(poly), cls: h ? 'dash' : 'solidline', open: true })).filter((k) => k.polys.length);
 };
 
+/** Unit segments from the drawing grid (y up), drawn on a grid n units tall. */
+export function segmentInks(keys: Iterable<string>, n: number, cls: string): Ink[] {
+  const polys = [...keys].map((k) => ends(k).map(([x, y]): Pt => [x, n - y]));
+  return polys.length ? [{ polys, cls, open: true }] : [];
+}
 export interface Sheet { inks: Ink[]; box: { x: number; y: number; w: number; h: number } }
 /** The answer sheet, third-angle: top above front, right beside front. */
 export function drawSheet(s: Blocks, lines: Record<View, Line[]>, asked: readonly View[]): Sheet {

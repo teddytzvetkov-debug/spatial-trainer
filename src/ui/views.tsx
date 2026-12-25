@@ -99,5 +99,5 @@ function BlockToy() {
 /** Something to play with on the home screen, for every type. */
 export const TOYS: Record<string, { hint: string; Toy: () => ComponentChildren }> = {
   NET: { hint: 'Drag the slider to fold this one.', Toy: NetToy },
-  VIEW: { hint: 'You’ll need paper and a pencil. Drag this one to turn it.', Toy: BlockToy },
+  VIEW: { hint: 'Drag this one to turn it.', Toy: BlockToy },
 };

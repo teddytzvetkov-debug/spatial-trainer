@@ -10,14 +10,16 @@ import { TOYS } from './views';
 interface Props {
   type: string; setType(t: string): void;
   level: Level; setLevel(l: Level): void;
+  paper: boolean; setPaper(on: boolean): void;
   onStart(): void; onOpen(id: string): void;
 }
 const standalone = () => matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
-const onIphone = () => /iPhone|iPad/.test(navigator.userAgent);
+// An iPad calls itself a Mac. Macs have no touch screen, so touch gives it away.
+const onApple = () => /iPhone|iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 const secs = (x: number) => (x < 10 ? x.toFixed(1) : String(Math.round(x)));
 
-export function Home({ type: key, setType, level, setLevel, onStart, onOpen }: Props) {
+export function Home({ type: key, setType, level, setLevel, paper, setPaper, onStart, onOpen }: Props) {
   const type = typeByKey(key)!;
   const [log, setLog] = useState<Attempt[]>([]);
   const [reports, setReports] = useState<Report[]>([]);
@@ -27,7 +29,7 @@ export function Home({ type: key, setType, level, setLevel, onStart, onOpen }: P
   const [backupNote, setBackupNote] = useState('');
   const file = useRef<HTMLInputElement>(null);
 
-  const load = () => Promise.all([allAttempts(), allReports()]).then(([a, r]) => { setLog(a); setReports(r); setLoaded(true); }, () => setBackupNote('This phone isn’t letting the app read its saved answers.'));
+  const load = () => Promise.all([allAttempts(), allReports()]).then(([a, r]) => { setLog(a); setReports(r); setLoaded(true); }, () => setBackupNote('This device isn’t letting the app read its saved answers.'));
   useEffect(() => { load(); }, []);
 
   const { hint, Toy } = TOYS[key]!;
@@ -54,9 +56,9 @@ export function Home({ type: key, setType, level, setLevel, onStart, onOpen }: P
     const name = `spatial-trainer-${now.toISOString().slice(0, 10)}.json`;
     const f = new File([toFile({ attempts: log, reports }, now)], name, { type: 'application/json' });
     // Installed iPhone apps can't download a file, so they save through the share sheet.
-    if (onIphone() && navigator.canShare?.({ files: [f] })) {
+    if (onApple() && navigator.canShare?.({ files: [f] })) {
       try { await navigator.share({ files: [f] }); setBackupNote('Shared. Choose Save to Files to keep a copy.'); }
-      catch (e) { setBackupNote((e as Error).name === 'AbortError' ? 'Export cancelled. Nothing was saved.' : 'Export didn’t work. Your answers are still on this phone.'); }
+      catch (e) { setBackupNote((e as Error).name === 'AbortError' ? 'Export cancelled. Nothing was saved.' : 'Export didn’t work. Your answers are still on this device.'); }
       return;
     }
     const a = document.createElement('a');
@@ -74,7 +76,7 @@ export function Home({ type: key, setType, level, setLevel, onStart, onOpen }: P
     try {
       const n = await importBackup(fromFile(await f.text()));
       await load();
-      setBackupNote(n ? `Added ${n} answer${n === 1 ? '' : 's'}. Nothing on this phone was replaced.` : 'Everything in that file was already here.');
+      setBackupNote(n ? `Added ${n} answer${n === 1 ? '' : 's'}. Nothing already here was replaced.` : 'Everything in that file was already here.');
     } catch (err) { setBackupNote(err instanceof Error ? err.message : 'That file couldn’t be read.'); }
   };
 
@@ -87,7 +89,7 @@ export function Home({ type: key, setType, level, setLevel, onStart, onOpen }: P
         </div>
       )}
       <Toy key={key} />
-      {onIphone() && !standalone() && (
+      {onApple() && !standalone() && (
         <p class="install"><b>Install it first.</b> Tap Share, then Add to Home Screen. The installed app keeps its own history, so practice there from the start.</p>
       )}
       <fieldset class="levels">
@@ -104,6 +106,15 @@ export function Home({ type: key, setType, level, setLevel, onStart, onOpen }: P
           );
         })}
       </fieldset>
+      {key === 'VIEW' && (
+        <div class="where">
+          <div class="tabs" role="group" aria-label="Where to draw">
+            <button aria-pressed={!paper} onClick={() => setPaper(false)}>Draw on screen</button>
+            <button aria-pressed={paper} onClick={() => setPaper(true)}>Draw on paper</button>
+          </div>
+          <p>{paper ? 'You check your own drawing. It’s saved, but it doesn’t count toward your score or level.' : 'The app checks every line.'}</p>
+        </div>
+      )}
       <section class="facts">
         <p>Scores are first tries from your last {WINDOW} at each level. {pct(MOVE_UP)} or better moves you up, below {pct(MOVE_DOWN)} moves you back.</p>
         {slip && <p><b>{slip.name}:</b> {slip.count} of your last {slip.of} misses.</p>}
@@ -112,7 +123,7 @@ export function Home({ type: key, setType, level, setLevel, onStart, onOpen }: P
       </section>
       <details>
         <summary>Backup</summary>
-        <p>Your answers exist only on this phone. Export a copy now and then, and before deleting the app.</p>
+        <p>Your answers exist only on this device. Export a copy now and then, and before deleting the app. To combine an iPhone and an iPad, export from one and import on the other.</p>
         <div class="row">
           <button class="plain" onClick={exportAll} disabled={!loaded || (!log.length && !reports.length)}>Export {log.length} answer{log.length === 1 ? '' : 's'}</button>
           <button class="plain" onClick={() => file.current!.click()}>Import</button>

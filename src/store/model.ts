@@ -29,6 +29,8 @@ export interface Attempt {
   checklist: Record<string, boolean> | null;
   /** The object drawn, so it isn't repeated too soon. */
   item: string | null;
+  /** Who judged a drawing. Only drawings the app graded are scored. */
+  graded: 'app' | 'self' | null;
 }
 export interface Report { id: string; at: number; engine: number; choice: number | null }
 
@@ -36,7 +38,7 @@ export interface Report { id: string; at: number; engine: number; choice: number
 export function upgrade(old: Record<string, unknown>): Attempt {
   return {
     first: old.right === true ? 'right' : 'wrong', thinkMs: null, chooseMs: null, retry: null, retryRight: null,
-    landing: null, revisit: null, checklist: null, item: null, ...old,
+    landing: null, revisit: null, checklist: null, item: null, graded: old.checklist ? 'self' : null, ...old,
   } as unknown as Attempt;
 }
 
@@ -51,7 +53,7 @@ function isAttempt(a: Attempt): boolean {
     orNull(a.tag, (v) => typeof v === 'string') && isNum(a.ms) && orNull(a.thinkMs, isNum) && orNull(a.chooseMs, isNum) &&
     isPick(a.retry) && orNull(a.retryRight, (v) => typeof v === 'boolean') && orNull(a.landing, (v) => typeof v === 'boolean') &&
     orNull(a.revisit, (v) => typeof v === 'string') && orNull(a.checklist, (c) => isOne(c) && Object.values(c).every((v) => typeof v === 'boolean')) &&
-    orNull(a.item, (v) => typeof v === 'string');
+    orNull(a.item, (v) => typeof v === 'string') && [null, 'app', 'self'].includes(a.graded);
 }
 const isReport = (r: unknown): r is Report => isOne(r) && typeof r.id === 'string' && isNum(r.at) && isNum(r.engine) && isPick(r.choice);
 

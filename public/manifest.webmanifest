@@ -1,6 +1,6 @@
 {
   "name": "Spatial Trainer", "short_name": "Spatial", "id": "./", "start_url": "./", "scope": "./",
-  "display": "standalone", "orientation": "portrait", "background_color": "#e3ebdb", "theme_color": "#e3ebdb",
+  "display": "standalone", "orientation": "any", "background_color": "#e3ebdb", "theme_color": "#e3ebdb",
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }

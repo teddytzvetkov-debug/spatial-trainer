@@ -44,7 +44,7 @@ export function usePractice({ type, level: startLevel, only, onLevel, onClose }:
     setTally((s) => ({ right: s.right + (right ? 1 : 0), done: s.done + 1 }));
     const data: Attempt = {
       id: q.id, at: Date.now(), type: q.type, level: q.level, format: q.format, engine: ENGINE_VERSION, mode: 'practice',
-      retry: null, retryRight: null, landing: null, revisit: picked.revisit, checklist: null, item: q.item ?? null, ...r,
+      retry: null, retryRight: null, landing: null, revisit: picked.revisit, checklist: null, item: q.item ?? null, graded: null, ...r,
     };
     const key = addAttempt({ ...data });
     key.catch(() => setSaveFailed(true));

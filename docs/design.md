@@ -42,8 +42,16 @@ pass through different cubes, visible if they first meet a cube at different dep
 anything out of sight is empty, so the picture fits one object. Third-angle layout. The picture is a few degrees off
 isometric so corners never line up by accident. Level 2 has only 83 usable objects, so recent ones are skipped.
 
-Sketch flow: draw on paper, reveal, self-check, and after a miss turn the object, redraw from memory, compare. A drawing
-counts as right only if every check passes. Tested by `tests/views.test.ts`; net seeds are pinned by `tests/golden.test.ts`.
+Drawing on screen (default): a dot grid, 7 x 7 dots for one view and 9 x 9 for three, the same for every question at a
+level so it never hints at the size. Lines snap between dots, for a finger or an Apple Pencil. Once the Pencil is used,
+touches on the grid are ignored for a minute so a resting hand can't draw. `src/questions/views/grade.ts` compares the
+drawing with the right views wherever they were placed. A wrong number of separate shapes gets a warning before marking.
+After a miss the app says what is wrong but not where, then: turn the object, redraw from memory, see the marked answer.
+
+Drawing on paper (option): reveal, self-check, same loop. Saved, but not scored, because self-grading isn't comparable.
+
+A drawing counts as right only if every line is right. The grader is tested by `tests/grade.test.ts`, including against a
+separate brute-force checker. Tested by `tests/views.test.ts`; net seeds are pinned by `tests/golden.test.ts`.
 
 ## Training rules (engine 2)
 - **No shortcuts.** `tests/shortcut.test.ts` plays every level with the "two apart means opposite" trick alone. It must score under 45%.
@@ -59,7 +67,7 @@ IndexedDB version 2. Fields are added, never rewritten. Import adds missing answ
 ## Phases
 Revised by Teddy, 24 December 2026:
 1. Done: cube nets, then export, timer pause and net fixes
-2. Built, in use: sketch mode, drawing views Levels 1 to 3. Done when used for 10 sessions
+2. Built, in use: drawing views Levels 1 to 3, on screen or on paper. Done when used for 10 sessions
 3. Views Levels 4 and 5, then sections. Done when sketches are visibly better
 4. Connections. Done when five types can be sketched from memory
 

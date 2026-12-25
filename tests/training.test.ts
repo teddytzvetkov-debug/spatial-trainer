@@ -15,7 +15,7 @@ import { Stopwatch } from '../src/training/stopwatch';
 let clock = 1000;
 const row = (over: Partial<Attempt> = {}): Attempt => ({
   id: `NET-3-${clock}`, at: (clock += 1000), type: 'NET', level: 3, format: 'whichCube', engine: 2, mode: 'practice', first: 'right',
-  choice: 0, tag: null, ms: 9000, thinkMs: 6000, chooseMs: 3000, retry: null, retryRight: null, landing: null, revisit: null, checklist: null, item: null, ...over,
+  choice: 0, tag: null, ms: 9000, thinkMs: 6000, chooseMs: 3000, retry: null, retryRight: null, landing: null, revisit: null, checklist: null, item: null, graded: null, ...over,
 });
 const wrong = (tag = 'mirror', over: Partial<Attempt> = {}) => row({ first: 'wrong', tag, ...over });
 const many = (n: number, f: () => Attempt) => Array.from({ length: n }, f);
@@ -147,6 +147,12 @@ describe('backups', () => {
   it('add only what is missing', () => {
     const a = row(), b = row();
     expect(missingFrom([a], [a, b, b])).toEqual([b]);
+  });
+  it('treat drawings from before app grading as self-graded, and leave them out of scores', () => {
+    const { graded, ...before } = row({ checklist: { outline: true } });
+    expect(graded).toBeNull();
+    expect(upgrade(before).graded).toBe('self');
+    expect(recent([upgrade(before)], 'NET', 3).total).toBe(0);
   });
   it('refuse damaged or foreign files', () => {
     for (const bad of ['', '{}', '[]', '{"app":"other"}', JSON.stringify({ app: 'spatial-trainer', format: 2, attempts: [{ ...row(), level: 9 }], reports: [] }),
