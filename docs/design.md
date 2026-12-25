@@ -46,7 +46,9 @@ Drawing on screen (default): a dot grid, 7 x 7 dots for one view and 9 x 9 for t
 level so it never hints at the size. Lines snap between dots, for a finger or an Apple Pencil. Once the Pencil is used,
 touches on the grid are ignored for a minute so a resting hand can't draw. `src/questions/views/grade.ts` compares the
 drawing with the right views wherever they were placed. A wrong number of separate shapes gets a warning before marking.
-After a miss the app says what is wrong but not where, then: turn the object, redraw from memory, see the marked answer.
+One cube is one grid square: the screen says so, and the object has a dot at every cube length along its edges. A view with
+the right shape at the wrong size is reported as a size mistake, not as wrong edges. On-screen drawings made before the scale
+was stated are kept but not scored. After a miss the app says what is wrong but not where, then: turn the object, redraw from memory, see the marked answer.
 
 Drawing on paper (option): reveal, self-check, same loop. Saved, but not scored, because self-grading isn't comparable.
 

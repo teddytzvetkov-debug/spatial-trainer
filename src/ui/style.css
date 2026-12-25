@@ -195,6 +195,9 @@ details li button { min-height: 44px; font-weight: 600; }
 .fit { flex: 1 1 0; min-height: 0; min-width: 0; container-type: size; display: grid; place-items: center; }
 .grid { width: min(100cqw, 100cqh); height: min(100cqw, 100cqh); background: var(--sheet); border-radius: 12px; touch-action: none; cursor: crosshair; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .grid.still { cursor: default; touch-action: auto; }
+.ask b { color: var(--ink); font-weight: 600; }
+.i-tick { fill: none; stroke: var(--soft); stroke-width: .13; stroke-linecap: round; }
+.picture .names text { font-size: .62px; letter-spacing: .06em; fill: var(--soft); opacity: .55; }
 .dots circle { fill: var(--soft); opacity: .75; }
 .here { fill: var(--hot); opacity: .85; }
 .reach { stroke: var(--hot); stroke-width: .05; opacity: .6; }
@@ -214,15 +217,18 @@ details li button { min-height: 44px; font-weight: 600; }
 .key .k-extra::before { content: '✕'; width: auto; height: auto; background: none; color: var(--bad); opacity: 1; font-weight: 700; }
 .where .tabs { justify-content: flex-start; } .where p { font-size: 15px; color: var(--soft); margin-top: 6px; }
 
-/* Short phones: the object sits beside the instructions so the grid keeps the full width. */
-@media (max-height: 740px) and (max-width: 699px) {
-  .s-pad-draw { display: grid; grid-template-columns: minmax(0, 1fr) 40%; grid-template-rows: auto minmax(112px, auto) minmax(0, 1fr); gap: 6px 10px; }
-  .s-pad-draw > * { grid-column: 1 / -1; min-width: 0; }
-  .s-pad-draw > .work { display: contents; }
-  .s-pad-draw > .ask { grid-column: 1; grid-row: 2; }
-  .s-pad-draw .look { grid-column: 2; grid-row: 2; height: 0; min-height: 100%; }
-  .s-pad-draw .pad { grid-column: 1 / -1; grid-row: 3; }
+/* The object sits beside the instructions so the grid gets the full width. */
+.s-pad-draw { display: grid; grid-template-columns: minmax(0, 1fr) 40%; grid-template-rows: auto minmax(112px, auto) minmax(0, 1fr); gap: 6px 10px; }
+.s-pad-draw > * { grid-column: 1 / -1; min-width: 0; }
+.s-pad-draw > .work { display: contents; }
+.s-pad-draw > .ask { grid-column: 1; grid-row: 2; }
+.s-pad-draw .look { grid-column: 2; grid-row: 2; height: 0; min-height: 100%; }
+.s-pad-draw .pad { grid-column: 1 / -1; grid-row: 3; }
+@media (max-width: 699px) {
   .s-pad-draw h1 { font-size: 18px; line-height: 1.15; } .s-pad-draw .ask p { font-size: 13px; line-height: 1.25; }
+}
+@media (min-height: 800px) and (max-width: 699px) { .s-pad-draw { grid-template-rows: auto minmax(170px, auto) minmax(0, 1fr); } }
+@media (max-height: 740px) and (max-width: 699px) {
   .s-pad-draw .tools button { min-height: 44px; } .s-pad-draw .act .primary { min-height: 46px; } .s-pad-draw .act .unsure { min-height: 44px; }
 }
 /* The shortest screens: the seed line waits just below the fold. */
@@ -241,9 +247,18 @@ details li button { min-height: 44px; font-weight: 600; }
   .tools button { min-height: 54px; font-size: 17px; }
   .work { gap: 20px; }
 }
-@media (min-width: 700px) and (min-height: 600px) and (orientation: landscape) {
-  .work, .s-pad-turn .work, .s-pad-won .work { grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1.25fr); }
-  .s-pad-turn .work > :only-child, .work.alone > * { grid-row: auto; grid-column: 1 / -1; }
+@media (min-width: 700px) and (min-height: 600px) {
+  .s-pad-draw { grid-template-rows: auto minmax(230px, auto) minmax(0, 1fr); }
+}
+/* Side by side: everything else in the left column, so the grid gets the full height and never moves between steps. */
+@media (min-width: 900px) and (min-height: 600px) and (orientation: landscape) {
+  .practice[class*=s-pad-] { max-width: 1560px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); grid-template-rows: auto auto minmax(0, 1fr) auto auto auto auto; gap: 12px 28px; padding-bottom: 12px; }
+  .practice[class*=s-pad-] > * { grid-column: 1; }
+  .practice[class*=s-pad-] > .work { display: contents; }
+  .practice > .bar { grid-row: 1; } .practice[class*=s-pad-] > .ask { grid-row: 2; } .practice > .key { grid-row: 4; } .practice > .move { grid-row: 5; }
+  .practice[class*=s-pad-] > .act, .practice[class*=s-pad-] > .primary { grid-row: 6; } .practice > .seed { grid-row: 7; }
+  .practice[class*=s-pad-] .work > :first-child { grid-column: 1; grid-row: 3; height: auto; min-height: 0; }
+  .practice[class*=s-pad-] .work > :last-child { grid-column: 2; grid-row: 1 / -1; }
 }
 /* A phone on its side has no room for a grid. */
 @media (max-height: 480px) and (orientation: landscape) {

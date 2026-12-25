@@ -7,9 +7,11 @@ export const MOVE_UP = 0.85; // at or above
 export const MOVE_DOWN = 0.65; // below
 
 /** Older engines had a shortcut that inflated Levels 1 and 2, so their answers are kept but not scored. */
+/** Before this moment the app marked drawings on scale without ever stating it, so they aren't scored. */
+const SCALE_STATED = 1798157440000;
 const scored = (log: Attempt[], type: string) =>
   // Paper drawings are graded by the person who drew them, so they can't be compared with the app's grading.
-  log.filter((a) => a.type === type && a.engine >= ENGINE_VERSION && a.graded !== 'self');
+  log.filter((a) => a.type === type && a.engine >= ENGINE_VERSION && a.graded !== 'self' && !(a.graded === 'app' && a.at < SCALE_STATED));
 
 export interface Recent { right: number; wrong: number; unsure: number; total: number }
 export function recent(log: Attempt[], type: string, level: Level): Recent {

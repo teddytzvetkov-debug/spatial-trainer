@@ -37,7 +37,11 @@ export function drawBlocks(s: Blocks, view: M3, labels = true): Ink[] {
       if (under && !over) continue; // flush: the surface carries straight on
       edges.push([-1, 1].map((e) => at(add(mid3, add(scale(across, k / 2), scale(along, e / 2))))));
     }
-    if (edges.length) out.push({ polys: edges, cls: 'line solid', open: true });
+    if (edges.length) {
+      out.push({ polys: edges, cls: 'line solid', open: true });
+      // One dot per cube length along the edges, to match the drawing grid.
+      out.push({ polys: edges.flat().map((p) => [p, p]), cls: 'tick', open: true });
+    }
   }
   if (labels) {
     const [w, , d] = size(s);

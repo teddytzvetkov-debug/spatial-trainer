@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Tracer, segmentNear } from '../src/draw/trace';
+import { buildQuestion } from '../src/engine/build';
 import { makeRng, type Rng } from '../src/engine/rng';
 import type { Level } from '../src/engine/types';
 import { size, type View } from '../src/geometry/blocks';
@@ -129,5 +130,24 @@ describe('tracing', () => {
     const d = new Map<string, Kind>([['0,0 1,0', 'visible'], ['0,1 1,1', 'visible']]);
     expect(segmentNear(d, [0.5, 0.2])).toBe('0,0 1,0');
     expect(segmentNear(d, [0.5, 0.5])).toBeNull();
+  });
+});
+
+describe('a view at the wrong scale', () => {
+  it('calls a right shape at the wrong scale just that (VIEW-3-CQ11GP, drawn by Teddy)', () => {
+    const q = buildQuestion('VIEW-3-CQ11GP'), b = q.body as ViewsBody;
+    const d = new Map<string, Kind>();
+    const path = (...p: [number, number][]) => p.slice(1).forEach(([X, Y], i) => {
+      for (let [x, y] = p[i]!; x !== X || y !== Y; ) { const n: [number, number] = [x + Math.sign(X - x), y + Math.sign(Y - y)]; d.set(seg([x, y], n), 'visible'); [x, y] = n; }
+    });
+    path([0, 1], [0, 4], [2, 4], [2, 1], [3, 1], [3, 0], [1, 0], [1, 1], [0, 1]);
+    path([0, 5], [0, 7], [3, 7], [3, 5], [0, 5]); path([2, 5], [2, 7]);
+    path([6, 0], [6, 4], [7, 4], [7, 0], [6, 0]); path([6, 1], [7, 1]);
+    const g = grade(b.cells, b.lines, b.asked, d, ['outline', 'visible', 'hidden', 'aligned', 'mirrored']);
+    expect(g.findings).toEqual([
+      'Front view: right shape, wrong size, 4 squares tall where the object is 3 cubes tall.',
+      'Top view: 2 squares deep where the object is 1 cube deep, one edge missing.',
+      'Right view: right shape, wrong size, 4 squares tall where the object is 3 cubes tall.',
+    ]);
   });
 });

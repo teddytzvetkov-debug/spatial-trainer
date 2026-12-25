@@ -61,7 +61,9 @@ export function PadPractice(props: PracticeProps) {
   const [first, setFirst] = useState<Drawing>(EMPTY);
   const [again, setAgain] = useState<Drawing>(EMPTY);
   const [marks, setMarks] = useState<{ first: Grade | null; again: Grade | null }>({ first: null, again: null });
+  // The warning stays up while drawing, because removing it would shift the grid under the pencil.
   const [warned, setWarned] = useState(0);
+  const edited = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
 
   const object = useMemo(() => { const inks = drawBlocks(cells, PICTURE); return <Picture inks={inks} box={boxOf(inks, 0.3)} label="The object to draw" />; }, [cells]);
@@ -80,7 +82,9 @@ export function PadPractice(props: PracticeProps) {
   const count = (d: Drawing) => shapes(d).length;
   const check = (d: Drawing, then: () => void) => {
     const c = count(d);
-    if (c !== asked.length && warned !== c) return setWarned(c);
+    const told = warned === c && !edited.current;
+    edited.current = false;
+    if (c !== asked.length && !told) return setWarned(c);
     setWarned(0);
     then();
   };
@@ -106,7 +110,7 @@ export function PadPractice(props: PracticeProps) {
   });
   const next = () => { if (s.next()) { setStep('draw'); setFirst(EMPTY); setAgain(EMPTY); setMarks({ first: null, again: null }); setWarned(0); } };
 
-  const pad = (d: Drawing, set: (d: Drawing) => void) => <Pad key={`${q.id}${step}`} n={n} dashes={keys.includes('hidden')} drawing={d} onChange={(x) => { set(x); setWarned(0); }} />;
+  const pad = (d: Drawing, set: (d: Drawing) => void) => <Pad key={`${q.id}${step}`} n={n} names={many} dashes={keys.includes('hidden')} drawing={d} onChange={(x) => { set(x); edited.current = true; }} />;
   const warning = warned > 0 && <p class="hint" role="status">{warned > asked.length ? `I see ${warned} separate shapes, but there should be ${asked.length}.`
     : `I see ${warned} separate ${warned === 1 ? 'shape' : 'shapes'}, but there should be ${asked.length}. Leave a gap between views.`} Or tap Check again to mark it as it is.</p>;
   const still = (inks: Ink[], label: string) => <div class="fit"><div class="grid still"><Picture box={{ x: -0.5, y: -0.5, w: n + 1, h: n + 1 }} inks={inks} label={label}><Dots n={n} /></Picture></div></div>;
@@ -119,7 +123,7 @@ export function PadPractice(props: PracticeProps) {
   return (
     <Frame s={s} step={`pad-${step}`} choice={null} wide>
       {step === 'draw' && <>
-        <div class="ask"><h1>{q.prompt}</h1>{warning || <p>{many ? 'Top above front, right beside it, gaps between. ' : ''}No line between flush cubes. Treat anything out of sight as empty.</p>}</div>
+        <div class="ask"><h1>{q.prompt}</h1>{warning || <p><b>One cube is one grid square.</b> {many ? 'Top above front, right beside it. ' : 'Draw it anywhere on the grid. '}No line between flush cubes. Treat anything out of sight as empty.</p>}</div>
         <div class="work"><div class="look">{object}</div>{pad(first, setFirst)}</div>
         <div class="act"><button class="unsure" onClick={giveUp}>Not sure</button><button class="primary" disabled={!first.size} onClick={checkFirst}>Check</button></div>
       </>}
